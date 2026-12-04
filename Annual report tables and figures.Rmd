@@ -2521,12 +2521,179 @@ MPMlamdf %>%
   group_by(site) %>%
   # mutate(logLambda = log(Lambda)) %>%
   filter(Lambda != 0) %>%
+  dplyr::summarize(meanLambda = mean(Lambda, na.rm = TRUE), 
+                   sdLambda = sd(Lambda),
+                   varLambda = var(Lambda),
+                   lcl = meanLambda - varLambda,
+                   ucl = meanLambda + varLambda) 
+
+
+######## Anna's version ######
+#changing a couple things to match the table. not confident this is correct so leaving above code
+
+MPM.plots <- StagePVA(asmi.all2)
+
+SitePlot <- asmi.all2 %>%
+  distinct(plot,site) %>%
+  mutate(plot = as.factor(plot))%>%
+  mutate(site = as.factor(site))
+
+plotFence <- asmi.raw %>%
+  distinct(AsMi_plot_id, fence) %>%
+  mutate(Plot = as.factor(AsMi_plot_id)) %>%
+  dplyr::select(Plot, fence)
+
+MPMlam <- data.frame(Lambda = do.call(c,lapply(MPM.plots, function(x) do.call(c, lapply(x, function(y) lambda(y))))))
+MPMlamdf <- MPMlam %>%
+  mutate(PlotYear = row.names(MPMlam)) %>%
+  separate(PlotYear, into = c("Plot","Year"))%>%
+  mutate(Year = gsub("Year","",Year)) %>%
+  mutate(Plot = gsub("Plot","",Plot)) %>%
+  filter(!(Plot == 89 & Year > 2018)) %>%
+  filter(!(Plot == 52 & Year %in% c(2023,2024))) %>%
+  dplyr::mutate(Plot = as.factor(Plot)) %>%
+  dplyr::left_join(SitePlot, by = c("Plot" = "plot")) %>%
+  dplyr::left_join(plotFence) %>%
+  filter(!is.na(Lambda)) %>%
+  arrange(site,Plot,Year)
+
+## Need to remove all past 2020, So can't have 2019 which needs 2019 to 2020
+MPMlamdf %>%
+  filter(Plot == 89)
+MPMlamdf %>%
+  filter(Plot == 1)
+## Correct, missing plot 52 in 2024
+MPMlamdf %>%
+  filter(Plot == 52)
+
+## Troubleshoot site 5 and the two plots at 15 that are all but gone
+MPMlamdf %>%
+  # filter(site %in% c(5,15,19,26)) %>%
+  filter(Lambda != 0) %>%
+  group_by(Plot,fence) %>%
+  mutate(logLambda = log(Lambda)) %>%
+  dplyr::summarize(lambda = exp(mean(logLambda)),
+                   meanLambda = mean(logLambda),
+                   sdLambda = sd(logLambda),
+                   varLambda = var(logLambda),
+                   lcl = meanLambda - sdLambda,
+                   ucl = meanLambda + sdLambda)%>%
+  print(n=100)
+
+
+## By site ignoring fencing
+MPMlamdf %>%
+  filter(Lambda != 0) %>%
+  group_by(site) %>%
+  mutate(logLambda = log(Lambda)) %>%
+  dplyr::summarize(lambda = exp(mean(logLambda)),
+                   meanLambda = mean(logLambda),
+                   sdLambda = sd(logLambda),
+                   varLambda = var(logLambda),
+                   lcl = meanLambda - sdLambda,
+                   ucl = meanLambda + sdLambda)
+
+## Overall site
+MPMlamdf %>%
+  # filter(site %in% c(5,15,19,26)) %>%
+  filter(Lambda != 0) %>%
+  group_by(site,fence) %>%
+  mutate(logLambda = log(Lambda)) %>%
+  dplyr::summarize(lambda = exp(mean(logLambda)),
+                   meanLambda = mean(Lambda),
+                   sdLambda = sd(Lambda),
+                   varLambda = var(Lambda),
+                   lcl = meanLambda - varLambda,
+                   ucl = meanLambda + varLambda)
+
+
+## By Creek
+MPMlamdf %>%
+  filter(Lambda != 0) %>%
+  mutate(Creek = case_when(site %in% c(5,15,19,26) ~ "South Beaver",
+                           site %in% c(1,2) ~ "Cebolla")) %>%
+  mutate(logLambda = log(Lambda)) %>%
+  group_by(Creek) %>%
+  dplyr::summarize(lambda = exp(mean(logLambda)),
+                   meanLambda = mean(logLambda),
+                   sdLambda = sd(logLambda),
+                   varLambda = var(logLambda),
+                   lcl = meanLambda - sdLambda,
+                   ucl = meanLambda + sdLambda)
+
+MPMlamdf %>%
+  # filter(site %in% c(5,15,19,26)) %>%
+  filter(Lambda != 0) %>%
+  mutate(Creek = case_when(site %in% c(5,15,19,26) ~ "South Beaver",
+                           site %in% c(1,2) ~ "Cebolla")) %>%
+  mutate(logLambda = log(Lambda)) %>%
+  group_by(Creek, fence) %>%
+  dplyr::summarize(lambda = exp(mean(logLambda)),
+                   meanLambda = mean(Lambda),
+                   sdLambda = sd(Lambda),
+                   varLambda = var(Lambda),
+                   lcl = meanLambda - sdLambda,
+                   ucl = meanLambda + sdLambda)
+
+
+
+MPMlamdf %>%
+  # filter(site %in% c(5,15,19,26)) %>%
+  group_by(Plot) %>%
+  mutate(logLambda = log(Lambda)) %>%
+  filter(Lambda != 0) %>%
+  dplyr::summarize(meanLambda = mean(logLambda, na.rm = TRUE),
+                   sdLambda = sd(logLambda),
+                   varLambda = var(logLambda),
+                   lcl = meanLambda - varLambda,
+                   ucl = meanLambda + varLambda,
+                   site = unique(site)) %>%
+ggplot(  aes(Plot, meanLambda))+
+  geom_point(position = position_dodge(width = 1))+
+  geom_errorbar(aes(ymin = lcl, ymax = ucl),position = position_dodge(width = 1), width = 0.2)+
+  # geom_boxplot()+
+  # geom_jitter(height = 0)+
+  theme_bw()+
+  ylab(expression(log(lambda)))+
+  geom_hline(yintercept = 0, linetype = "dotted")+
+  facet_wrap(~site, scales = "free_x")
+
+MPMlamdf %>%
+  mutate(Creek = case_when(site %in% c("5","15","19","26") ~ "SouthBeaver",
+                           site %in% c("1","2") ~ "Cebolla")) %>%
+  group_by(Plot) %>%
+  mutate(logLambda = log(Lambda)) %>%
+  filter(Lambda != 0) %>%
+  dplyr::summarize(meanLambda = mean(logLambda, na.rm = TRUE),
+                   sdLambda = sd(logLambda),
+                   varLambda = var(logLambda),
+                   lcl = meanLambda - varLambda,
+                   ucl = meanLambda + varLambda,
+                   site = unique(site)) 
+
+MPMlamdf %>%
+  mutate(Creek = case_when(site %in% c("5","15","19","26") ~ "SouthBeaver",
+                           site %in% c("1","2") ~ "Cebolla")) %>%
+  group_by(Creek) %>%
+  # mutate(logLambda = log(Lambda)) %>%
+  filter(Lambda != 0) %>%
   dplyr::summarize(meanLambda = mean(Lambda, na.rm = TRUE),
                    sdLambda = sd(Lambda),
                    varLambda = var(Lambda),
                    lcl = meanLambda - varLambda,
                    ucl = meanLambda + varLambda) 
 
+MPMlamdf %>%
+  mutate(Creek = case_when(site %in% c("5","15","19","26") ~ "SouthBeaver",
+                           site %in% c("1","2") ~ "Cebolla")) %>%
+  group_by(site) %>%
+  # mutate(logLambda = log(Lambda)) %>%
+  filter(Lambda != 0) %>%
+  dplyr::summarize(meanLambda = mean(Lambda, na.rm = TRUE), 
+                   sdLambda = sd(Lambda),
+                   varLambda = var(Lambda),
+                   lcl = meanLambda - varLambda,
+                   ucl = meanLambda + varLambda)
 
 ```
 
