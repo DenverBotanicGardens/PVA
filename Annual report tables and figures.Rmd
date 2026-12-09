@@ -871,22 +871,33 @@ width=275, height=250,units='mm', dpi=300)
 alive.site <-aggregate(length ~ year + AsMi_site_id + fence, 
                   data = asmi.raw, function(x) length(x[x>0 & !is.na(x)]))
 
+#a.s <- asmi.raw %>%
+#  group_by(year, AsMi_site_id, fence) %>%
+#  filter(length > 0 & !is.na(length)) %>%
+#  dplyr::summarise(length = n()) %>%
+#  arrange(AsMi_site_id, fence, year) %>%
+#  as.data.frame()
+
 a.s <- asmi.raw %>%
-  group_by(year, AsMi_site_id, fence) %>%
   filter(length > 0 & !is.na(length)) %>%
-  dplyr::summarise(length = n()) %>%
-  arrange(AsMi_site_id, fence, year) %>%
+  dplyr::summarise(.by = c(year, AsMi_site_id, fence)) %>%
   as.data.frame()
 
 #AGG and dormant
 aggdorm.site <- aggregate(status ~ year + AsMi_site_id  + fence,
                      data = asmi.raw, function(x) length(x[x != "dead" & !is.na(x)]))
 
+#agg.s <- asmi.raw %>%
+#  group_by(year, AsMi_site_id, fence) %>%
+ # filter(status != "dead" & !is.na(status)) %>%
+ # dplyr::summarise(length = n()) %>%
+ # arrange(AsMi_site_id, fence, year)
+
+#testing fix
 agg.s <- asmi.raw %>%
-  group_by(year, AsMi_site_id, fence) %>%
   filter(status != "dead" & !is.na(status)) %>%
-  dplyr::summarise(length = n()) %>%
-  arrange(AsMi_site_id, fence, year)
+  dplyr::summarise(.by = c(year, AsMi_site_id, fence)) #%>%
+  #arrange(AsMi_site_id, fence, year)
 
 PercentAlive <- lapply(split(alive.site, alive.site$AsMi_site_id), function(x){
   nofence <- x$length[x$year == max(x$year)&
@@ -922,12 +933,12 @@ Table1 <- data.frame(tbl1a[[3]],tbl1a[[4]],tbl1a[[5]],tbl1a[[6]])
 names(Table1) <- c("Site 05 (5 plots)"," ","Site 15 (4 plots)"," ",
                    "Site 19 (5 plots)"," ","Site 26 (5 plots)"," ")
 
-write.table(Table1, file=paste(savepath,"Table1a_SouthBeaverCreek.csv", collapse = '', sep = ''), sep=",", row.names=FALSE, col.names = TRUE)
+write.table(Table1, file=paste(savepath,"Table1a_SouthBeaverCreekTEST3.csv", collapse = '', sep = ''), sep=",", row.names=FALSE, col.names = TRUE)
 
 Table1_Cebolla <- data.frame(tbl1a[[1]],tbl1a[[2]])
 names(Table1_Cebolla) <- c("Site 1 (5 plots)"," ","Site 2 (6 plots)"," ")
 
-write.table(Table1_Cebolla, file=paste(savepath,"Table1a_CebollaCreek.csv", collapse = '', sep = ''), sep=",", row.names=FALSE, col.names = TRUE)
+write.table(Table1_Cebolla, file=paste(savepath,"Table1a_CebollaCreekTEST3.csv", collapse = '', sep = ''), sep=",", row.names=FALSE, col.names = TRUE)
 
 
 # Percent and total reproductive
@@ -963,6 +974,8 @@ zero_all <- do.call(rbind,zero_site)
 mean(zero_all$numberof[3:6]) # average number of years with no reproduction
 
 ```
+
+
 
 
 ```{r}
@@ -2172,6 +2185,7 @@ Growthrates %>% #south beaver creek combined sites by fencing type
                    varLam = var(Lambda)) %>%
   mutate(expLambda = exp(geomean))
 
+
 ```
 
 # Figure 4: Life cycle diagram of Astragalus microcymbus    
@@ -2694,6 +2708,21 @@ MPMlamdf %>%
                    varLambda = var(Lambda),
                    lcl = meanLambda - varLambda,
                    ucl = meanLambda + varLambda)
+
+##trying creek and fencing not log
+## By Creek
+MPMlamdf %>%
+  filter(Lambda != 0) %>%
+  mutate(Creek = case_when(site %in% c(5,15,19,26) ~ "South Beaver",
+                           site %in% c(1,2) ~ "Cebolla")) %>%
+  mutate(logLambda = log(Lambda)) %>%
+  group_by(Creek,fence) %>%
+  dplyr::summarize(lambda = exp(mean(Lambda)),
+                   meanLambda = mean(Lambda),
+                   sdLambda = sd(Lambda),
+                   varLambda = var(Lambda),
+                   lcl = meanLambda - sdLambda,
+                   ucl = meanLambda + sdLambda)
 
 ```
 
