@@ -3949,10 +3949,10 @@ get_prism_monthlys(type="ppt", mon = 1:12, resolution = "4km", keepZip = FALSE, 
 get_prism_monthlys(type="ppt", mon = 1:12, resolution = "4km", keepZip = FALSE, years = 1986:currentyr) 
 
 #Maximum temperature (average)
-get_prism_monthlys(type="tmax", mon = 1:12, resolution = "4km", keepZip = FALSE, years = currentyr) # (currentyr-1):
+get_prism_monthlys(type="tmax", mon = 1:12, resolution = "4km", keepZip = FALSE, years = 1986:currentyr) # (currentyr-1):
 
 #Minimum temperature (average)
-get_prism_monthlys(type="tmin", mon = 1:12, resolution = "4km",keepZip = FALSE, years = currentyr)  # (currentyr-1):
+get_prism_monthlys(type="tmin", mon = 1:12, resolution = "4km",keepZip = FALSE, years = 1986:currentyr)
 
 ```
 
