@@ -6,6 +6,8 @@ date: "2024-10-28"
 
 
 ```{r}
+rm(list=ls())
+
 library(RMark)
 library(dplyr)
 library(tidyr)
@@ -18,10 +20,13 @@ library(popbio)
 ```{r}
 currentyr <- as.numeric(format(as.Date(Sys.Date(),format="%Y-%m-%d"), "%Y"))
 
-load(paste("C:/Users/anna.gaw/Denver Botanic Gardens/Conservation - General/AllProjectsBySpecies/Astragalus-microcymbus/Astragalus-microcymbus_Data/asmi.season.wide2", currentyr,".Rdata", sep=""))
 
 ##To change if someone other than Michelle/Anna is running code
-userpath <- "C:/Users/anna.gaw/"
+# userpath <- "C:/Users/anna.gaw/"
+userpath <- "C:/Users/deprengm/"
+
+load(paste(userpath, "Denver Botanic Gardens/Conservation - General/AllProjectsBySpecies/Astragalus-microcymbus/Astragalus-microcymbus_Data/asmi.season.wide", currentyr,".Rdata", sep=""))
+
 
 rawdatapath <- paste(userpath, "Denver Botanic Gardens/Conservation - General/AllProjectsBySpecies/Astragalus-microcymbus/Astragalus-microcymbus_Data/", currentyr, "_Astragalus-microcymbus_RawData.csv", collapse = '', sep = '')
 
@@ -72,7 +77,7 @@ Multi-state model
 ```{r}
 # load("Q:/Research/All_Projects_by_Species/Astragalus SPECIES/Astragalus_microcymbus/2024_forDBG0077/asmi.all2.Rdata") 
 
-load(paste("C:/Users/anna.gaw/Denver Botanic Gardens/Conservation - General/AllProjectsBySpecies/Astragalus-microcymbus/Astragalus-microcymbus_Data/stage-fate", currentyr,".Rdata", sep=""))
+load(paste(userpath, "Denver Botanic Gardens/Conservation - General/AllProjectsBySpecies/Astragalus-microcymbus/Astragalus-microcymbus_Data/stage-fate", currentyr,".Rdata", sep=""))
  
 asmi.season.wide <- asmi.season.wide %>%
   mutate(Plot = as.factor(Plot))
@@ -111,10 +116,7 @@ Add fencing as a factor
 ```
 
 
-
 ```{r}
-
-
 
 CJS_asmiCebolla <- asmi.raw %>%
   filter(!is.na(year)) %>%  
@@ -133,14 +135,13 @@ CJS_asmiCebolla <- asmi.raw %>%
   pivot_wider(names_from = year, values_from = Obs, values_fill = "0", names_prefix = "Year", 
               id_cols = c(AsMi_tag_id,AsMi_site_id,AsMi_plot_id, fence,first.cap.stage, Creek)) %>%
   ### UPDATE TO CURRENT YEAR ######
-  unite(ch, Year2014:Year2024, sep ="") %>%
+  unite(ch, Year2014:Year2026, sep ="") %>%
   mutate(Tag = as.factor(AsMi_tag_id),
          Site = as.factor(AsMi_site_id),
          Plot = as.factor(AsMi_plot_id),
          Creek = as.factor(Creek)) %>%
   relocate(Creek, .after = Plot) %>%
   filter((grepl("R",ch) | grepl("V",ch)))
-
 
 # Different end times (lost plot 89 in 2019)
 plotdfCebolla <- CJS_asmiCebolla %>%
@@ -166,17 +167,6 @@ asmiMultiCebolla.proc <- process.data(asmiMultiCebolla, begin.time = 2014, model
                                strata.labels = c("R","V"))
 ## A vector of strata (one for each strata) that is the tostratum that is computed by subtraction
 asmiMultiCebolla.ddl <- make.design.data(asmiMultiCebolla.proc)
-
-
-# WinterPPTCebolla <-  asmi.season %>%
-#   filter(Prev12 >= 2014) %>%
-#   filter(site %in% c("Cebolla Mid","Cebolla North")) %>%
-#   ungroup() %>%
-#   filter(Variable == "ppt" & season == "winter") %>%
-#   rename(WinterPPT = Value) %>%
-#   dplyr::select(Plot, Prev12, WinterPPT) %>%
-#   mutate(Prev12 = as.factor(Prev12)) %>%
-#   mutate(Plot = as.factor(Plot))
 
 
 asmiMultiCebolla.ddl$S <- asmiMultiCebolla.ddl$S %>%
@@ -260,6 +250,7 @@ save(asmi.modelCebolla, file = paste(savepath, "asmimodelCebolla.Rdata", sep = "
 load(paste(savepath, "asmimodelCebolla.Rdata", sep = ""))
 
 asmi.modelCebolla
+# S(~stratum:ppt_winter:Site)p(~stratum)Psi(~-1 + stratum:tostratum:ppt_winter:Site)
 
 # Psi.tableCebolla <- get.real(asmi.modelCebolla$S.stratumSite.p.strata.Psi.stratumSite, "Psi", vcv = TRUE)
 # Psi.tableCebolla <- get.real(asmi.modelCebolla$S.stratumSiteWinter.p.strata.Psi.stratumSitewinter, "Psi", vcv = TRUE)
@@ -363,7 +354,7 @@ MPMCebolla <- Psi.strataSite %>%
 MPMSiteMid <- MPMCebolla %>% filter(group == "1") 
 CebollaMPMMid <- matrix(c(  MPMSiteMid$MPMremain[MPMSiteMid$stratum == "V"],     # V survive and remain
                             MPMSiteMid$MPMtransition[MPMSiteMid$stratum == "R"] + 
-                              f.mpm$f.estimates, #[f.mpm$Plot == 1],    # R retrogress and per capita recruitment
+                              f.mpm$f.estimates[f.mpm$Plot == 1],    # R retrogress and per capita recruitment
                             MPMSiteMid$MPMtransition[MPMSiteMid$stratum == "V"], # V survive and to R  
                             MPMSiteMid$MPMremain[MPMSiteMid$stratum == "R"]),    # R survive and remain
                      nrow = 2,
@@ -372,7 +363,7 @@ CebollaMPMMid <- matrix(c(  MPMSiteMid$MPMremain[MPMSiteMid$stratum == "V"],    
 MPMSiteNorth<- MPMCebolla %>% filter(group == "16") 
 CebollaMPMNorth <- matrix(c(  MPMSiteNorth$MPMremain[MPMSiteNorth$stratum == "V"], 
                               MPMSiteNorth$MPMtransition[MPMSiteNorth$stratum == "R"] + 
-                                f.mpm$f.estimates,  # [f.mpm$Plot == 16],
+                                f.mpm$f.estimates[f.mpm$Plot == 16],
                               MPMSiteNorth$MPMtransition[MPMSiteNorth$stratum == "V"], 
                               MPMSiteNorth$MPMremain[MPMSiteNorth$stratum == "R"]),
                      nrow = 2,
@@ -455,17 +446,6 @@ asmiMultiSouthBeaver.ddl <- make.design.data(asmiMultiSouthBeaver.proc)
 # Computing the standard error and CI is harder. Instead, use TransitionMatrix for that. 
 # Add climate variables, time varying  
 # Add fencing as a factor
-
-
-##Winter precipitation, summer maximum temp
-# WinterPPT <- asmi.season %>%
-#   filter(Prev12 >= 1995) %>%
-#   ungroup() %>%
-#   filter(Variable == "ppt" & season == "winter") %>%
-#   rename(WinterPPT = Value) %>%
-#   dplyr::select(Plot, Prev12, WinterPPT) %>%
-#   mutate(Prev12 = as.factor(Prev12)) %>%
-#   mutate(Plot = as.factor(Plot))
 
 asmiMultiSouthBeaver.ddl$S <- asmiMultiSouthBeaver.ddl$S %>%
   mutate(Prev12 = as.numeric(as.character(time)) +1 ) %>%
@@ -708,7 +688,8 @@ width=210, height=200,units='mm', dpi=300)
 
 ```
 
-## MPM from Multistrata and Pradel for South Beaver Creek    
+## MPM from Multistrata and Pradel for South Beaver Creek   
+f.mpm from Pradel
 ```{r}
 
 MPMSouthBeaver <- Psi.strataSiteWinterSBC %>%
