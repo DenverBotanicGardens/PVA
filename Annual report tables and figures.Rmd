@@ -3859,6 +3859,9 @@ asmi.climate.monthly <- asmi.climate2 %>%
                             Month>3 & Month<8 ~ "springSummer",
                             Month>7 & Month<12 ~ "fall"))
 
+asmi.climate.monthly %>%
+  filter(is.na(data))
+
 asmi.c <- asmi.climate.monthly %>%
   pivot_wider(names_from = Variable, values_from = data)
 
@@ -3892,7 +3895,10 @@ asmi.annual.temp <- asmi.climate.monthly %>%
 
 asmi.annual <- do.call(rbind, list(as.data.frame(asmi.annual.ppt),
                                    as.data.frame(asmi.annual.temp)))
-
+asmi.annual %>%
+  filter(is.na(Value))
+asmi.season %>%
+  filter(is.na(Value))
 ```
 
 ```{r}
