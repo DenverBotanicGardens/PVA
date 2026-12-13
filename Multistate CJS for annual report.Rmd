@@ -250,23 +250,7 @@ save(asmi.modelCebolla, file = paste(savepath, "asmimodelCebolla.Rdata", sep = "
 load(paste(savepath, "asmimodelCebolla.Rdata", sep = ""))
 
 asmi.modelCebolla
-# S(~stratum:ppt_winter:Site)p(~stratum)Psi(~-1 + stratum:tostratum:ppt_winter:Site)
-
-# Psi.tableCebolla <- get.real(asmi.modelCebolla$S.stratumSite.p.strata.Psi.stratumSite, "Psi", vcv = TRUE)
-# Psi.tableCebolla <- get.real(asmi.modelCebolla$S.stratumSiteWinter.p.strata.Psi.stratumSitewinter, "Psi", vcv = TRUE)
-# 
-# PsivaluesCebolla <- Psi.tableCebolla$estimates
-# PsivaluesCebolla$stratum <- factor(PsivaluesCebolla$stratum, levels = c("V","R"))
-# PsivaluesCebolla$tostratum <- factor(PsivaluesCebolla$tostratum, levels = c("V","R"))
-
-## Don't differ by plot so just pick one
-# PsivaluesSite <- PsivaluesCebolla %>%
-#   distinct(estimate, lcl, ucl, .keep_all = TRUE) 
-
-
-### 
-# TM.CebollaMid <- TransitionMatrix(PsivaluesSite[PsivaluesSite$Plot == 1 & PsivaluesSite$time == 2014,], vcv.real = Psi.tableCebolla$vcv.real)
-# TM.CebollaNorth <- TransitionMatrix(PsivaluesSite[PsivaluesSite$Plot == 16,], vcv.real = Psi.tableCebolla$vcv.real)
+# S(~stratum:ppt_winter:Site)p(~stratum)Psi(~-1 + stratum:tostratum:ppt_winter:Site) in 2026
 
 ## Detection
 p.strataSite <- get.real(asmi.modelCebolla$S.stratumSiteWinter.p.strata.Psi.stratumSitewinter, "p", se = TRUE) %>%
@@ -290,8 +274,8 @@ Psi.strataSiteWinter <- get.real(asmi.modelCebolla$S.stratumSiteWinter.p.strata.
 stratatostratalabels <- c("R" = "Vegetative to Reproductive", "V" = "Reproductive to Vegetative")
 
 CC.Phi <- ggplot(Psi.strataSiteWinter, aes(ppt_winter, Psi.estimates, color = Plot)) +
-  geom_point(position = position_dodge(width = .1)) +
-  geom_errorbar(aes(ymin = Psi.lcl, ymax = Psi.ucl),position = position_dodge(width = .1))+
+  geom_point(position = position_dodge(width = 2)) +
+  geom_errorbar(aes(ymin = Psi.lcl, ymax = Psi.ucl),position = position_dodge(width = 2))+
   facet_wrap(~tostratum, labeller = labeller(tostratum = stratatostratalabels))+
   theme_bw() +
   ylab("Transition rate") +
@@ -310,8 +294,8 @@ S.strataSiteWinter <- get.real(asmi.modelCebolla$S.stratumSiteWinter.p.strata.Ps
   left_join(asmi.season.wide, by = c("Prev12" = "Prev12", "Plot" = "Plot")) 
 
 CC.S <- ggplot(S.strataSiteWinter, aes(ppt_winter, S.estimates, color = Plot)) +
-  geom_point(position = position_dodge(width = .1)) +
-  geom_errorbar(aes(ymin = S.lcl, ymax = S.ucl),position = position_dodge(width = .1))+
+  geom_point(position = position_dodge(width = 2)) +
+  geom_errorbar(aes(ymin = S.lcl, ymax = S.ucl),position = position_dodge(width = 2))+
   facet_wrap(~stratum)+
   theme_bw() +
   ylab("Survival rate")+
