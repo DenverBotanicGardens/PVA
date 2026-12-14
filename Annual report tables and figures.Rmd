@@ -210,7 +210,8 @@ Put the new data in folder currentyr_asmi and name it RawData_currentyr
 currentyr <- as.numeric(format(as.Date(Sys.Date(),format="%Y-%m-%d"), "%Y"))
 
 ##To change if someone other than Michelle/Anna is running code
-userpath <- "C:/Users/anna.gaw/"
+# userpath <- "C:/Users/anna.gaw/"
+userpath <- "C:/Users/deprengm/"
 
 rawdatapath <- paste(userpath, "DENVER BOTANIC GARDENS/Conservation - General/AllProjectsBySpecies/Astragalus-microcymbus/Astragalus-microcymbus_Data/", currentyr, "_Astragalus-microcymbus_RawData.csv", collapse = '', sep = '')
 
@@ -358,6 +359,9 @@ load(paste("C:/Users/DePrengm/Denver Botanic Gardens/Conservation - General/AllP
 asmi.season.wide %>%
   filter(Prev12 > 2024)
 
+asmi.season.wide <- asmi.season.wide %>%
+  filter(Prev12 < (currentyr+1))
+
 ```
 asmi.c from github    Plot Site   Creek   tmin        Site.1 tmax Precip Year Month Prev12
 
@@ -367,46 +371,47 @@ asmi.c from github    Plot Site   Creek   tmin        Site.1 tmax Precip Year Mo
 ```{r, eval = FALSE}
 ## I think wants wide instead of long as in asmi.annual
 # asmi.c <- asmi.climate
-asmi.c <- asmi.annual.2 %>%
+asmi.c <- asmi.annual %>%
+  mutate(Creek = if_else(site %in% c("Cebolla Mid", "Cebolla North"), "Cebolla Creek", "South Beaver Creek")) %>%
   pivot_wider(names_from = Variable, values_from = Value) %>%
-  dplyr::mutate(across(ppt:tmin, scale, .names = "{.col}_scaled")) %>%
-  mutate(Year = Prev12)
+  dplyr::mutate(across(ppt:tmin, ~ c(scale(.)), .names = "{.col}_scaled")) %>%  # c() turns matrix to vector
+  mutate(Year = Prev12) %>%
+  dplyr::rename(Site = site)
   
 
 # Get a list of sites and plots per Creek to merge with asmi.c
-plots.site <- asmi.raw[!duplicated(asmi.raw$AsMi_plot_id),c("AsMi_plot_id","AsMi_site_id")]
-plots.site <- plots.site[complete.cases(plots.site),]
-plots.site$Creek <- "SouthBeaver"
-plots.site$Creek[plots.site$AsMi_site_id < 3] <- "Cebolla"
+# plots.site <- asmi.raw[!duplicated(asmi.raw$AsMi_plot_id),c("AsMi_plot_id","AsMi_site_id")]
+# plots.site <- plots.site[complete.cases(plots.site),]
+# plots.site$Creek <- "SouthBeaver"
+# plots.site$Creek[plots.site$AsMi_site_id < 3] <- "Cebolla"
 
-asmi.c <- merge(plots.site, asmi.c, by.x="AsMi_plot_id", by.y="Plot")
-asmi.c <- asmi.c %>%
-  dplyr::rename(Plot = AsMi_plot_id, SiteID = AsMi_site_id)
+# asmi.c <- merge(plots.site, asmi.c, by.x="AsMi_plot_id", by.y="Plot")
+# asmi.c <- asmi.c %>%
+#   dplyr::rename(Plot = AsMi_plot_id, SiteID = AsMi_site_id)
 
 asmi.season.wide %>%
+  mutate(Creek = if_else(site %in% c("Cebolla Mid", "Cebolla North"), "Cebolla Creek", "South Beaver Creek")) %>%
   filter(Prev12 > 2012 & Prev12 < 2016) %>%
   ungroup() %>% ## but it's not grouped, maybe was taking as each row is a group without this call?
   dplyr::mutate(across(ppt_fall:tmin_winter, .fns = scale)) %>% #, .names = "{.col}_scaled")) %>%
   # pivot_longer(cols = ppt_fall_scaled:tmin_winter_scaled, names_to = "VarSeason",
   pivot_longer(cols = ppt_fall:tmin_winter, names_to = "VarSeason",
                values_to = "Value") %>%
-  left_join(plots.site, by = c('Plot' = 'AsMi_plot_id')) %>%
   separate(VarSeason, c("Variable","season"), sep = "_") %>%
   ggplot(  aes(Prev12, Value, color = site))+
     geom_point()+
     stat_smooth()+
     theme_bw()+
     scale_color_manual("Site", values = c("black","grey50","deepskyblue","cyan4","cyan","cornflowerblue"))+
-    # facet_grid(Variable ~ season + Creek)
     facet_grid(Variable ~ season)
 
 asmi.season.wide %>%
+  mutate(Creek = if_else(site %in% c("Cebolla Mid", "Cebolla North"), "Cebolla Creek", "South Beaver Creek")) %>%
   filter(Prev12 > 1994) %>%
   ungroup() %>% 
   dplyr::mutate(across(ppt_fall:tmin_winter, .fns = scale)) %>% 
   pivot_longer(cols = ppt_fall:tmin_winter, names_to = "VarSeason",
                values_to = "Value") %>%
-  left_join(plots.site, by = c('Plot' = 'AsMi_plot_id', "Creek" = "Creek")) %>%
   separate(VarSeason, c("Variable","season"), sep = "_") %>%
   ggplot(  aes(Prev12, Value, color = site))+
     geom_point()+
@@ -415,12 +420,13 @@ asmi.season.wide %>%
   theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust=1))+
     scale_color_manual("Site", values = c("black","grey60","deepskyblue","cyan4","cyan","cornflowerblue"))+
     facet_grid(Variable ~ season + Creek)
-    # facet_grid(Variable ~ season)
-
+    
 ```
 
 ```{r}
-asmi.season.2 %>%
+asmi.season %>%
+  mutate(Creek = if_else(site %in% c("Cebolla Mid", "Cebolla North"), "Cebolla Creek", "South Beaver Creek")) %>%
+  dplyr::rename(Site = site) %>%
   distinct(Site, Prev12, Value, Variable, season, Creek) %>%
   filter(Prev12 < (currentyr + 1)) %>%
   filter(Prev12 > 1994) %>%
@@ -433,7 +439,9 @@ asmi.season.2 %>%
     facet_grid(Variable ~ season + Creek, scales = "free_y")
 
 
-asmi.annual.2 %>%
+asmi.annual %>%
+  mutate(Creek = if_else(site %in% c("Cebolla Mid", "Cebolla North"), "Cebolla Creek", "South Beaver Creek")) %>%
+  dplyr::rename(Site = site) %>%
   distinct(Site, Prev12, Value, Variable, Creek) %>%
   filter(Prev12 < (currentyr + 1)) %>%
   filter(Prev12 > 1994) %>%
@@ -1123,6 +1131,7 @@ labels4bins <- asmi.merged %>%
   distinct(ppt_winter_bin) %>%
   arrange(ppt_winter_bin)
   
+message(dQuote(labels4bins[1,1])) ## Eeek, want the factor character string, not number
 ## This is only b, where's the rest? 
 
 Fig4Survabiotic <- asmi.merged %>%
@@ -1134,9 +1143,9 @@ ggplot(  aes(tmax_springSummer,surv,color = site))+
   theme_bw()+
   facet_grid(~ppt_winter_bin, scales = "free", 
              labeller = labeller(ppt_winter_bin =
-                                   c( "(-1.85,-0.367]" = "low winter precipitation", #
-                                      "(-0.367,1.11]" = "mid winter precipitation",
-                                      "(1.11,2.59]" = "high winter precipitation"))
+                                   c( "(-1.83,-0.346]" = "low winter precipitation", #
+                                      "(-0.346,1.13]" = "mid winter precipitation",
+                                      "(1.13,2.62]" = "high winter precipitation"))
              )+
   xlab("Summer maximum temperature")+
   ylab("Survival")+
@@ -1180,6 +1189,8 @@ asmi.reproductive <-
   ungroup() %>% ## but it's not grouped, maybe was taking as each row is a group without this call?
   dplyr::mutate(across(ppt_fall:tmin_winter, .fns = scale)) 
 
+asmi.reproductive
+
 #Candidate models  
 glm1 <- glm(FlYN ~ ppt_winter*site, family = binomial, data = asmi.reproductive)
 glm2 <- glm(FlYN ~ tmax_springSummer*ppt_winter*site, family = binomial, data = asmi.reproductive)
@@ -1204,7 +1215,17 @@ asmi.reproductive %>%
   group_by(Fence, Year) %>%
   dplyr::summarise(fruitPerPlot = mean(Total.Fruit),
                    sdPerPlot = sd(Total.Fruit)) %>%
-ggplot(   aes(Year, fruitPerPlot, color = Fence)) +
+ggplot(   aes(Year, log(fruitPerPlot), color = Fence)) +
+  geom_point(position = position_dodge(width = 0.5)) +
+  # geom_errorbar(aes(ymin = fruitPerPlot - sdPerPlot, ymax = fruitPerPlot + sdPerPlot)) +
+  geom_line(position = position_dodge(width = 0.5))
+
+asmi.reproductive %>%
+  filter(!(Site %in% c(5,15,26,19))) %>%
+  group_by(Fence, Year, Site) %>%
+  dplyr::summarise(fruitPerPlot = mean(Total.Fruit),
+                   sdPerPlot = sd(Total.Fruit)) %>%
+ggplot(   aes(Year, log(fruitPerPlot), color = as.factor(Site))) +
   geom_point(position = position_dodge(width = 0.5)) +
   # geom_errorbar(aes(ymin = fruitPerPlot - sdPerPlot, ymax = fruitPerPlot + sdPerPlot)) +
   geom_line(position = position_dodge(width = 0.5))
@@ -1214,6 +1235,7 @@ ggplot(   aes(Year, fruitPerPlot, color = Fence)) +
 
 
 ```{r}
+## Use this to update the ppt_winter_bin in the labeller below
 asmi.reproductive %>%
   ungroup() %>%
   dplyr::mutate(across(ppt_fall:tmin_winter, .fns = scale)) %>% 
@@ -1222,7 +1244,6 @@ asmi.reproductive %>%
   distinct(ppt_winter_bin) %>%
   arrange(ppt_winter_bin) 
   
-
 ## Figure 4b reproduction or none
 Fig4bReprodYN <- asmi.reproductive %>%
   dplyr::mutate(ppt_winter_bin = cut(ppt_winter, breaks = 3)) %>%
@@ -1232,9 +1253,9 @@ ggplot(  aes(tmax_springSummer,FlYN))+
   theme_bw()+
   facet_grid(~ppt_winter_bin, scales = "free", 
               labeller = labeller(ppt_winter_bin =
-                                    c("(-1.85,-0.277]" = "low winter precipitation",
-                                      "(-0.277,1.29]"  = "mid winter precipitation",
-                                      "(1.29,2.86]"  = "high winter precipitation"))
+                                    c("(-1.83,-0.253]" = "low winter precipitation",
+                                      "(-0.253,1.32]"  = "mid winter precipitation",
+                                      "(1.32,2.89]"  = "high winter precipitation"))
               )+
   xlab("Summer maximum temperature")+
   ylab("Fruit production by plot")+
@@ -1248,13 +1269,13 @@ ggplot(  aes(tmax_springSummer,FlYN, colour=site))+
   theme_bw()+
   facet_grid(~ppt_winter_bin, scales = "free", 
               labeller = labeller(ppt_winter_bin =
-                                   c("(-1.85,-0.277]" = "low winter precipitation",
-                                      "(-0.277,1.29]"  = "mid winter precipitation",
-                                      "(1.29,2.86]"  = "high winter precipitation"))
+                                   c("(-1.83,-0.253]" = "low winter precipitation",
+                                      "(-0.253,1.32]"  = "mid winter precipitation",
+                                      "(1.32,2.89]"  = "high winter precipitation"))
               )+
   xlab("Summer maximum temperature")+
   ylab("Fruit production by plot")+
-  geom_smooth(method = "glm", method.args = list(family = "binomial"),se = TRUE, alpha = 0.5)+
+  geom_smooth(method = "glm", method.args = list(family = "binomial"),se = TRUE, alpha = 0.25)+
   ggtitle("c)")
 
 ```
@@ -1303,6 +1324,7 @@ asmi.fruit %>%
 
 
 Fig4Fruit <- asmi.fruit %>%
+  dplyr::mutate(across(ppt_fall:tmin_winter, .fns = scale)) %>% 
   dplyr::mutate(ppt_winter_bin = cut(ppt_winter, breaks = 3)) %>%
   dplyr::mutate(tmax_springSummer_bin = cut(tmax_springSummer, breaks = 3)) %>%
   filter(!(Plot == 52 & Year == 2024)) %>%
@@ -1312,9 +1334,9 @@ ggplot(  aes(tmax_springSummer_bin,log(Total.Fruit), color = site))+
   geom_point(position = position_dodge(width = 0.9))+
   facet_grid(~ppt_winter_bin, scales = "free", 
              labeller = labeller(ppt_winter_bin =
-                                   c("(-1.23,0.137]" = "low winter precipitation",
-                                      "(0.137,1.5]"  = "mid winter precipitation",
-                                      "(1.5,2.86]"  = "high winter precipitation")))+
+                                   c("(-1.36,-0.106]" = "low winter precipitation",
+                                      "(-0.106,1.14]"  = "mid winter precipitation",
+                                      "(1.14,2.39]"  = "high winter precipitation")))+
   xlab("low, mid, and high summer maximum temperature")+
   ylab("log(Total fruit production)")+
   scale_color_discrete("Site")+
