@@ -3441,6 +3441,11 @@ chisq.test(table(asmi.raw.fenced$browsing,asmi.raw.fenced$fence))
 # during the time fencing was installed, it seems the probability of being browsed in a plot depends on the plot being fenced
 
 ```
+```{r}
+## calculating percent herbivory- anna
+countherb <- as.data.frame(table(asmi.raw$Browsing...Status))
+
+```
 
 Discussion: percent of dormant individuals
 ```{r}
